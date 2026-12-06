@@ -1,9 +1,11 @@
-import { cp, mkdir, readdir, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import data from './assets/schedule-data.js';
 import { activities, coaches, hallDetails, holidayNews } from './club-content.mjs';
 
 const { sports, halls, hallOrder, days, shortDays, formats, selectSessions } = data;
+const stylesheetVersion = createHash('sha256').update(await readFile('assets/site.css')).digest('hex').slice(0, 12);
 const official = 'https://naten.club/';
 const clubPhotos = base => base + 'assets/club/';
 const galleryPhotos = ['nat_galer1.png', 'nat_galer2.png', 'nat_galer3.png'];
@@ -250,7 +252,8 @@ function layout(base, route, entry) {
   const brand = '<a class="wordmark" href="' + url(base) + '" aria-label="NATEN — главная"><img src="' + clubPhotos(base) + 'nat_logo_new1.png" width="32" height="32" alt="">NATEN</a>';
   return '<!doctype html><html lang="' + lang + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<meta name="description" content="' + description + '"><meta name="theme-color" content="#102720"><title>' +
-    title + ' | NATEN</title><link rel="icon" href="' + clubPhotos(base) + 'nat_logo_new1.png"><link rel="stylesheet" href="' + base + 'assets/site.css"><script defer src="' + base +
+    title + ' | NATEN</title><link rel="icon" href="' + clubPhotos(base) + 'nat_logo_new1.png"><link rel="stylesheet" href="' + base + 'assets/site.css' +
+    (route ? '' : '?v=' + stylesheetVersion) + '"><script defer src="' + base +
     'assets/site.js"></script><script defer src="' + base + 'assets/schedule-data.js"></script><script defer src="' + base +
     'assets/schedule-ui.js"></script></head><body><a class="skip" href="#main">К содержанию</a><header class="masthead">' +
     '<div class="wrap header-inner">' + brand + '<nav class="main-nav" aria-label="Основное меню">' + nav +
