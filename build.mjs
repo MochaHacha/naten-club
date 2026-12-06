@@ -1,0 +1,275 @@
+import { cp, mkdir, readdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import data from './assets/schedule-data.js';
+import { activities, coaches, hallDetails, holidayNews } from './club-content.mjs';
+
+const { sports, halls, hallOrder, days, shortDays, formats, selectSessions } = data;
+const caption = 'Спортивный клуб в Москве';
+const official = 'https://naten.club/';
+const clubPhotos = base => base + 'assets/club/';
+const galleryPhotos = ['nat_galer1.png', 'nat_galer2.png', 'nat_galer3.png'];
+const pages = new Map();
+const mainNav = [
+  ['raspisanie', 'Расписание'], ['trenirovki', 'Тренировки'], ['zaly', 'Залы'],
+  ['ceny', 'Цены'], ['trenery', 'Тренеры'], ['o-klube', 'О клубе'],
+];
+const mail = '<a href="mailto:ball@naten.club">ball@naten.club</a>';
+const phone = hall => 'tel:' + hall.phone.replace(/[^+\d]/g, '');
+const photo = (base, name, alt, cls = '') => '<img class="' + cls + '" data-club-photo loading="lazy" decoding="async" src="' + clubPhotos(base) + name + '" alt="' + alt + '">';
+const mapQuery = hall => 'text=' + encodeURIComponent('Москва, ' + hall.street);
+const map = (hall, key) => {
+  const constructor = hallDetails[key].mapConstructor;
+  return 'https://yandex.ru/maps/?' + (constructor ? 'um=constructor%3A' + constructor + '&amp;source=constructorLink' : mapQuery(hall));
+};
+const mapFrame = (hall, key) => {
+  const constructor = hallDetails[key].mapConstructor;
+  const query = constructor ? 'um=constructor%3A' + constructor + '&amp;source=constructor' : mapQuery(hall) + '&amp;z=16';
+  return '<iframe class="hall-map" src="https://yandex.ru/map-widget/v1/?' + query +
+    '" title="Яндекс Карты — ' + hall.name + '" loading="lazy"></iframe>';
+};
+const url = (base, route = '') => base + (route ? route + '/' : '') + 'index.html';
+const link = (base, route, label, cls = '', suffix = '') => '<a class="' + cls + '" href="' + url(base, route) + suffix + '">' + label + '</a>';
+const button = (base, route, label, secondary = false, suffix = '') => link(base, route, label, 'button' + (secondary ? ' secondary' : ''), suffix);
+const add = (route, title, description, body, lang = 'ru') => pages.set(route, { title, description, body, lang });
+const section = (title, content) => '<section class="section wrap"><h2>' + title + '</h2>' + content + '</section>';
+const tile = (base, route, title, text, label = 'Подробнее') => '<article class="plain-card"><h3>' + title + '</h3><p>' + text + '</p>' + link(base, route, label, 'text-link') + '</article>';
+const cards = (...items) => '<div class="cards">' + items.join('') + '</div>';
+const note = text => '<p class="note">' + text + '</p>';
+
+function banner(base, title, text, actions = '', image = '') {
+  return '<section class="page-banner"><div class="wrap banner-inner"><div><p class="breadcrumb">' +
+    link(base, '', 'Главная') + ' <span>/</span> ' + title + '</p><h1>' + title + '</h1><p class="lede">' + text +
+    '</p>' + (actions ? '<div class="actions">' + actions + '</div>' : '') + '</div>' +
+    (image ? '<div class="banner-photo">' + photo(base, image, title) + '</div>' : '') + '</div></section>';
+}
+
+function schedule(base, compact) {
+  const control = (key, title, entries, all) => '<label><span>' + title + '</span><select name="' + key +
+    '"><option value="all">' + all + '</option>' + entries.map(([value, name]) =>
+      '<option value="' + value + '">' + name + '</option>').join('') + '</select></label>';
+  const dayButtons = ['all', ...Object.keys(days)].map((key, index) => '<button type="button" aria-pressed="' +
+    (key === 'all') + '" data-day="' + key + '" aria-label="' + (days[key] || 'Вся неделя') + '">' +
+    (shortDays[index - 1] || 'Вся неделя') + '</button>').join('');
+  const displayedFormats = Object.entries(formats).filter(([key]) => !compact || key !== 'tournament');
+  const fallback = '<noscript><p>Фильтры расписания требуют JavaScript.</p>' + (!compact ? '<ul>' +
+    selectSessions().map(row => '<li>' + days[row.day] + ', ' + (row.time || 'время уточняйте') + ' · ' + sports[row.sport] +
+      ' · ' + row.title + ' · ' + halls[row.hall].name + '</li>').join('') + '</ul>' : '') + '</noscript>';
+  return '<div class="schedule" data-schedule data-base="' + base + '"' + (compact ? ' data-compact="true"' : '') + '>' +
+    '<form class="filters" aria-label="Фильтры расписания">' + control('sport', 'Вид спорта', Object.entries(sports), 'Все виды спорта') +
+    control('hall', 'Зал', hallOrder.map(key => [key, halls[key].name]), 'Все залы') +
+    control('format', 'Формат', displayedFormats, 'Все занятия') +
+    '</form><div class="day-picker" role="group" aria-label="День недели">' + dayButtons + '</div>' +
+    '<p class="results-count" data-summary aria-live="polite"></p><div data-results></div>' + fallback +
+    '<div class="schedule-foot"><p>Еженедельный график, время московское. Перед визитом уточните время и наличие мест в зале.</p>' +
+    (compact ? '<a class="button secondary" data-full-link href="' + url(base, 'raspisanie') + '">Полное расписание</a>' : '') + '</div></div>';
+}
+
+function activityCards(base, keys = Object.keys(activities)) {
+  return cards(...keys.map(key => {
+    const item = activities[key];
+    return '<article class="image-card ' + key + '"><div class="card-photo">' + photo(base, item.photo, item.name) +
+      '</div><div class="card-body"><h3>' + item.name + '</h3><p>' + item.intro + '</p>' +
+      link(base, item.url, 'О направлении', 'text-link') + '</div></article>';
+  }));
+}
+
+function hallCards(base, keys = hallOrder) {
+  return cards(...keys.map(key => {
+    const hall = halls[key];
+    const detail = hallDetails[key];
+    return '<article class="image-card"><div class="card-photo">' + photo(base, detail.photo, 'Зал «' + hall.name +
+      '»') + '</div><div class="card-body"><h3>' + hall.name + '</h3><p>' + hall.street + '</p><p class="tags">' +
+      detail.sports.join(' · ') + '</p>' + link(base, hall.url, 'О зале', 'text-link') + '</div></article>';
+  }));
+}
+
+function prices(item) {
+  return '<div class="price-list"><dl>' + item.prices.map(([label, amount]) =>
+    '<div><dt>' + label + '</dt><dd>' + amount + '</dd></div>').join('') + '</dl>' +
+    note(item.note) + '</div>';
+}
+
+function gallery(base, names, label = 'NATEN', offset = 0) {
+  return '<div class="gallery">' + names.map((name, index) =>
+    '<a href="' + clubPhotos(base) + name + '" aria-label="Открыть фото ' + (offset + index + 1) + ' · ' + label + '">' +
+    photo(base, name, label + ' · фото ' + (offset + index + 1)) + '<span>Увеличить фото</span></a>'
+  ).join('') + '</div>';
+}
+
+add('', 'Бадминтон и настольный теннис в Москве', 'NATEN — тренировки для детей и взрослых, аренда кортов и столов. Расписание трёх залов Москвы.', base =>
+  '<section class="hero"><div class="wrap hero-inner"><div class="hero-copy"><p class="eyebrow">' + caption +
+  ' · с 2007 года</p><h1>Прекрасный день<br>для игры<span>.</span></h1><p class="lede">Бадминтон и настольный теннис<br>для детей и взрослых.</p><div class="actions">' +
+  '<a class="button" href="#schedule">Смотреть расписание</a>' + button(base, 'zaly', 'Найти зал', true) +
+  '</div></div></div><div class="hero-meta wrap"><span>Бадминтон</span><span>Настольный теннис</span><span>3 зала в Москве</span></div></section>' +
+  '<section id="schedule" class="section wrap schedule-section"><div class="section-head"><div><p class="eyebrow">Тренировки</p>' +
+  '<h2>Расписание</h2></div><p>Выберите день, спорт и зал.</p></div>' + schedule(base, true) + '</section>' +
+  section('Направления', activityCards(base)) + section('Наши залы', hallCards(base, hallOrder)) +
+  '<section class="club-band"><div class="wrap"><div><p class="eyebrow">NATEN · Москва</p><h2>О клубе</h2>' +
+  '<p>С 2007 года проводим групповые и индивидуальные тренировки, турниры и спортивные сборы.</p></div>' +
+  button(base, 'o-klube', 'Познакомиться с клубом') + '</div></section>');
+
+add('raspisanie', 'Расписание тренировок', 'Еженедельный график NATEN. Фильтры по залу, виду спорта, дню и формату.', base =>
+  banner(base, 'Расписание тренировок', 'Найдите занятие по виду спорта, залу и дню недели.') +
+  '<section class="section wrap schedule-section">' + schedule(base, false) + '</section>');
+add('trenirovki', 'Тренировки', 'Направления спортивного клуба NATEN.', base =>
+  banner(base, 'Тренировки', 'Бадминтон и настольный теннис для детей и взрослых. Командные виды спорта и аренда залов.',
+    button(base, 'raspisanie', 'Смотреть расписание')) +
+  section('Выберите направление', activityCards(base)) +
+  section('Форматы занятий', cards(
+    tile(base, 'detskie-gruppy', 'Детские группы', 'Занятия для юных игроков.', 'О секциях'),
+    tile(base, 'ceny', 'Индивидуальные занятия', 'Персональная работа с тренером.', 'Смотреть цены'),
+    tile(base, 'zaly', 'Самостоятельная игра', 'Аренда кортов, столов и командных площадок.', 'Выбрать зал'))));
+
+for (const [key, item] of Object.entries(activities)) {
+  add(item.url, item.name, item.intro, base => banner(base, item.name, item.intro,
+    item.prices ? button(base, 'raspisanie', 'Смотреть расписание', false, '?sport=' + key) : button(base, 'kontakty', 'Связаться с залом'), item.photo) +
+    section('Где заниматься', hallCards(base, item.halls)) +
+    (item.prices ? section('Цены', prices(item) + button(base, 'trenery', 'Тренеры', true, '#' + key)) +
+      section('Ещё в клубе', cards(
+        tile(base, 'sbory', 'Спортивные сборы', 'Выездные занятия для детей и взрослых.'),
+        tile(base, 'turniry', 'Турниры', 'Соревнования для любителей и опытных игроков.'),
+        tile(base, 'pravila-igry', 'Правила игры', 'Основные правила и документы.'))) : '') +
+    (key === 'badminton' ? section('Игровые сообщества', '<p><a class="text-link" href="https://t.me/NATEN_badm_sw">Группы NATEN в Telegram</a> · <a class="text-link" href="https://t.me/naten_free_games">Свободные игры</a></p>') : '') +
+    (item.prices ? section('Фотогалерея', gallery(base, galleryPhotos)) : ''));
+}
+
+add('zaly', 'Спортивные залы', 'Адреса и телефоны трёх залов клуба NATEN.', base =>
+  banner(base, 'Спортивные залы', 'Три площадки в Москве. Выберите зал, чтобы посмотреть адрес, занятия и телефон администратора.') +
+  section('Площадки NATEN', hallCards(base)));
+
+for (const key of hallOrder) {
+  const hall = halls[key];
+  const detail = hallDetails[key];
+  const albumPath = 'halls/' + hall.url + '/';
+  const album = (await readdir('assets/club/' + albumPath)).filter(name => name.endsWith('.webp')).sort().map(name => albumPath + name);
+  add(hall.url, hall.name, detail.intro, base => banner(base, hall.name, detail.intro,
+    button(base, 'raspisanie', 'Расписание зала', false, '?hall=' + key) +
+    '<a class="button secondary" href="' + phone(hall) + '">Позвонить в зал</a>', detail.photo) +
+    section('Что есть в зале', '<dl class="hall-specs">' + detail.specs.map(([label, value]) =>
+      '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('') + '</dl>') +
+    section('Фотографии зала', gallery(base, album.slice(0, 3), hall.name) +
+      '<details class="album-more"><summary>Весь альбом · ' + album.length + ' фото</summary>' +
+      gallery(base, album.slice(3), hall.name, 3) + '</details>') +
+    section('Как добраться', '<div class="split"><div><h3>' + hall.street + '</h3><p><a class="text-link" href="' +
+      map(hall, key) + '">Открыть в Яндекс Картах</a></p><p><a href="' + phone(hall) + '">' + hall.phone +
+      '</a></p></div><p>' + (detail.entrance || '') + '</p></div>') +
+    section('Виды спорта', activityCards(base, Object.keys(activities).filter(sport => activities[sport].halls.includes(key)))) +
+    section('Перед посещением', '<p>Возьмите спортивную обувь с чистой подошвой, которая не оставляет следов.</p>'));
+}
+
+add('ceny', 'Цены и абонементы', 'Стоимость занятий, абонементов и аренды в клубе NATEN.', base =>
+  banner(base, 'Цены и абонементы', 'Занятия в группе, индивидуальные тренировки и аренда. Условия и наличие мест уточняйте в зале.',
+    button(base, 'kontakty', 'Контакты залов')) +
+  section('Бадминтон', prices(activities.badminton)) + section('Настольный теннис', prices(activities.tennis)) +
+  section('Командные площадки', activityCards(base, ['volleyball', 'football'])));
+
+add('trenery', 'Тренеры', 'Тренерский состав по бадминтону и настольному теннису.', base =>
+  banner(base, 'Тренеры', 'Тренеры клуба по бадминтону и настольному теннису.', button(base, 'raspisanie', 'Подобрать тренировку')) +
+  Object.entries(coaches).map(([key, group]) => '<section class="section wrap" id="' + key + '"><h2>' + sports[key] +
+    '</h2><div class="cards">' + group.map(([name, description, portrait]) => '<article class="image-card coach">' +
+      (portrait ? '<div class="coach-photo">' + photo(base, portrait, name) + '</div>' : '<div class="coach-mark">' + photo(base, 'nat_logo.png', '') + '</div>') +
+      '<div class="card-body"><h3>' + name + '</h3><p>' + description + '</p></div></article>').join('') + '</div></section>').join(''));
+
+add('detskie-gruppy', 'Детские группы', 'Секции бадминтона и настольного тенниса для детей.', base =>
+  banner(base, 'Детские группы', 'Занятия по бадминтону и настольному теннису для детей. Администратор подскажет, какая группа подойдёт ребёнку.',
+    button(base, 'raspisanie', 'График детских групп', false, '?format=kids')) +
+  section('Выберите спорт', activityCards(base, ['badminton', 'tennis'])) +
+  section('Группы для детей и взрослых', '<p>В клубе также есть смешанные группы. Они отмечены в расписании.</p>' +
+    button(base, 'raspisanie', 'Открыть расписание', true)));
+
+add('o-klube', 'О клубе', 'О спортивном клубе NATEN, его направлениях и услугах.', base =>
+  banner(base, 'О клубе', 'NATEN работает с 2007 года. В трёх московских залах можно тренироваться, играть самостоятельно и участвовать в соревнованиях.',
+    button(base, 'zaly', 'Посмотреть залы'), 'nat_kart6.png') +
+  section('Тренировки и услуги', cards(
+    tile(base, 'trenirovki', 'Секции для детей и взрослых', 'Группы, мини-группы и индивидуальные спарринги.'),
+    tile(base, 'ceny', 'Аренда и инвентарь', 'Корты, столы, прокат ракеток, ремонт и перетяжка.'),
+    tile(base, 'kontakty', 'Корпоративный спорт', 'Тренировки, турниры и спортивные мероприятия для команд.'),
+    tile(base, 'sbory', 'Спортивные сборы', 'Выезды для игроков разных уровней.'),
+    tile(base, 'turniry', 'Соревнования', 'Любительские и профессиональные турниры.'),
+    tile(base, 'novosti', 'Новости', 'Объявления клуба и архив.'))) +
+  section('Фотографии клуба', gallery(base, ['shablon_glavnaya_foto_sportsmenov.png', ...galleryPhotos])));
+
+add('sbory', 'Спортивные сборы', 'Информация о выездных сборах NATEN.', base =>
+  banner(base, 'Спортивные сборы', 'Клуб проводит выездные тренировки по бадминтону и настольному теннису для детей и взрослых.',
+    button(base, 'novosti', 'Новости клуба')) +
+  section('Как проходят сборы', '<p>Клуб описывает короткие выезды в Подмосковье и более длительные программы в Кисловодске. Ближайшие даты, условия участия и наличие мест уточняйте у клуба.</p>' +
+    button(base, 'kontakty', 'Связаться с клубом', true)));
+
+add('turniry', 'Турниры', 'Любительские турниры NATEN и корпоративные соревнования.', base =>
+  banner(base, 'Турниры', 'В NATEN проводят любительские и профессиональные соревнования по настольному теннису и бадминтону.',
+    button(base, 'raspisanie', 'График турниров', false, '?format=tournament')) +
+  section('Настольный теннис', '<p>Опубликованный еженедельный график включает турниры с ограничением по рейтингу в зале на Улице 1905 года.</p>' +
+    button(base, '1905-goda', 'Посмотреть зал', true)) +
+  section('Бадминтон и корпоративные турниры', '<p>Условия участия и организацию турнира для команды можно обсудить с администратором клуба.</p>' +
+    button(base, 'kontakty', 'Контакты', true)));
+
+add('pravila-igry', 'Правила игры', 'Основы правил бадминтона и настольного тенниса.', base =>
+  banner(base, 'Правила игры', 'Основные правила для тех, кто готовится к первой игре.') +
+  section('Настольный теннис', '<p>Игрок возвращает мяч после одного отскока на своей половине стола. Партия идёт до 11 очков с преимуществом хотя бы в два очка.</p><a class="text-link" href="' +
+    'https://b32a6a5d-1138-406e-9d2c-12a6caca1858.filesusr.com/ugd/281f70_5063a3693c0a46df83b91455029b226d.pdf">Полные правила (PDF)</a>') +
+  section('Бадминтон', '<p>Волан перебивают через сетку и стараются направить в границы площадки соперника. Правила различают одиночную и парную игру.</p><a class="text-link" href="' +
+    'https://b32a6a5d-1138-406e-9d2c-12a6caca1858.filesusr.com/ugd/281f70_15b38be5bcb346179560b40f36a03849.pdf">Полные правила (PDF)</a>'));
+
+add('kontakty', 'Контакты', 'Телефоны, адреса и электронная почта клуба NATEN.', base =>
+  banner(base, 'Контакты', 'Для записи, аренды и вопросов по расписанию позвоните в нужный зал.') +
+  section('Залы на карте', cards(...hallOrder.map(key => {
+    const hall = halls[key];
+    return '<article class="plain-card"><h3>' + link(base, hall.url, hall.name) + '</h3><p>' + hall.street +
+      '</p><p><a class="text-link" href="' + phone(hall) + '">' + hall.phone + '</a></p><a href="' +
+      map(hall, key) + '">Открыть в Яндекс Картах</a>' + mapFrame(hall, key) + '</article>';
+  }))) + section('Электронная почта', '<p>' + mail + '</p><a class="button secondary" href="mailto:ball@naten.club">Написать клубу</a>'));
+
+add('novosti', 'Новости клуба', 'Объявления и архив новостей NATEN.', base =>
+  banner(base, 'Новости клуба', 'Объявления о работе залов и событиях клуба.') +
+  section('Архив', '<div class="plain-card"><time datetime="2024-04-22">22 апреля 2024</time><h3>' +
+    link(base, holidayNews, 'График работы на майских праздниках') + '</h3><p>График трёх залов на майские праздники 2024 года.</p>' +
+    link(base, holidayNews, 'Читать новость', 'text-link') + '</div>'));
+add(holidayNews, 'График работы на праздниках', 'Архивное объявление от 22 апреля 2024 года.', base =>
+  banner(base, 'График работы на праздниках', 'Архив · 22 апреля 2024') +
+  section('Майские праздники 2024', '<div class="price-list"><dl><div><dt>Улица 1905 года</dt><dd>27 апреля — будний график, 9 мая зал закрыт.</dd></div>' +
+    '<div><dt>Серпуховская</dt><dd>27 апреля — будний график, 1–9 мая зал закрыт.</dd></div>' +
+    '<div><dt>Юго-Западная</dt><dd>27 апреля — будний график, 2–8 мая — обычный. 29–30 апреля, 1 и 9–12 мая зал закрыт.</dd></div></dl></div>' +
+    button(base, 'raspisanie', 'Недельное расписание', true)));
+
+add('policy', 'Политика конфиденциальности', 'Политика обработки персональных данных NATEN.', base =>
+  banner(base, 'Политика конфиденциальности', 'Официальную редакцию публикует спортивный клуб NATEN.') +
+  section('Документ клуба', '<a class="text-link" href="' + official + 'policy/">Открыть действующую редакцию</a><p>По вопросам работы клуба: ' + mail + '.</p>'));
+
+add('en/glavnaya-stranica-english', 'NATEN Sports Club', 'Badminton and table tennis in Moscow.', base =>
+  '<section class="page-banner"><div class="wrap"><h1>NATEN Sports Club</h1><p class="lede">Badminton and table tennis for children and adults in Moscow.</p><div class="actions">' +
+  button(base, 'raspisanie', 'Training schedule') + button(base, 'kontakty', 'Club contacts', true) + '</div></div></section>' +
+  section('Our locations', cards(...hallOrder.map(key => {
+    const hall = halls[key];
+    return '<article class="plain-card"><h3>' + ({ south: 'Yugo-Zapadnaya', serp: 'Serpukhovskaya', 1905: 'Ulitsa 1905 Goda' })[key] +
+      '</h3><p>' + hall.street + '</p><a href="' + phone(hall) + '">' + hall.phone + '</a></article>';
+  }))), 'en');
+
+function layout(base, route, entry) {
+  const { title, description, body, lang } = entry;
+  const nav = mainNav.map(([slug, label]) => '<a href="' + url(base, slug) + '"' +
+    (route === slug ? ' aria-current="page"' : '') + '>' + label + '</a>').join('');
+  const brand = '<a class="wordmark" href="' + url(base) + '" aria-label="NATEN — главная"><img src="' + clubPhotos(base) + 'nat_logo_new1.png" width="32" height="32" alt="">NATEN</a>';
+  return '<!doctype html><html lang="' + lang + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<meta name="description" content="' + description + '"><meta name="theme-color" content="#102720"><title>' +
+    title + ' | NATEN</title><link rel="icon" href="' + clubPhotos(base) + 'nat_logo_new1.png"><link rel="stylesheet" href="' + base + 'assets/site.css"><script defer src="' + base +
+    'assets/site.js"></script><script defer src="' + base + 'assets/schedule-data.js"></script><script defer src="' + base +
+    'assets/schedule-ui.js"></script></head><body><a class="skip" href="#main">К содержанию</a><header class="masthead">' +
+    '<div class="wrap header-inner">' + brand + '<nav class="main-nav" aria-label="Основное меню">' + nav +
+    '</nav><div class="header-actions">' + button(base, 'kontakty', 'Контакты') +
+    '<details class="mobile-menu"><summary>Меню</summary><nav aria-label="Основное меню">' + nav +
+    '</nav></details></div></div></header><main id="main">' + body(base) +
+    '</main><footer><div class="wrap footer-grid"><div>' + brand + '<p>Спортивный клуб в Москве</p>' + mail +
+    '</div><nav aria-label="Разделы сайта">' + mainNav.map(([slug, label]) => link(base, slug, label)).join('') + '</nav>' +
+    '<nav aria-label="Дополнительно">' + link(base, 'kontakty', 'Контакты') + link(base, 'novosti', 'Новости') +
+    link(base, 'turniry', 'Турниры') + link(base, 'sbory', 'Сборы') + link(base, 'policy', 'Политика конфиденциальности') +
+    link(base, 'en/glavnaya-stranica-english', 'English') + '</nav></div><div class="wrap footer-bottom">© NATEN</div></footer></body></html>';
+}
+
+for (const [route, entry] of pages) {
+  const base = route ? '../'.repeat(route.split('/').length) : './';
+  const directory = path.join('dist', route);
+  await mkdir(directory, { recursive: true });
+  await writeFile(path.join(directory, 'index.html'), layout(base, route, entry), 'utf8');
+}
+await cp('assets', 'dist/assets', { recursive: true });
+console.log('Готово страниц: ' + pages.size);
