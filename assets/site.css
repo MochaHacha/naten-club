@@ -50,7 +50,7 @@ p { line-height: 1.6; }
 .button.secondary { background: transparent; color: inherit; border-color: currentColor; }
 .button.secondary:hover { background: #51876f24; }
 .masthead .button { min-height: 39px; }
-.hero { position: relative; isolation: isolate; color: var(--white); background: var(--forest) url("hero.png") 64% 52% / cover no-repeat; }
+.hero { position: relative; isolation: isolate; color: var(--white); background: var(--forest) url("hero-tennis-badminton.webp") 74% 52% / cover no-repeat; }
 .hero::before { content: ""; z-index: -1; position: absolute; inset: 0; background: linear-gradient(90deg, #071b16ed 0%, #091d17aa 36%, #091d1710 75%), linear-gradient(0deg,#081b179e,transparent 26%); }
 .hero-inner { display: flex; align-items: center; min-height: clamp(440px, 39vw, 550px); padding-block: 3rem; }
 .hero-copy { max-width: 790px; }
@@ -170,9 +170,9 @@ footer { background: var(--deep); }
   .mobile-menu[open] summary::after { transform: rotate(225deg); }
   .mobile-menu nav { position: absolute; top: 100%; left: 0; right: 0; display: grid; grid-template-columns: 1fr 1fr; background: var(--forest); padding: .8rem 1rem 1.1rem; gap: .4rem; border-bottom: 1px solid #ffffff30; }
   .mobile-menu nav a { padding: .7rem; }
-  .hero { background-position: 64% center; }
+  .hero { background-position: 78% top; background-size: auto clamp(250px, 52vw, 360px); }
   .hero-inner { min-height: 434px; align-items: end; padding-block: 2.6rem; }
-  .hero::before { background: linear-gradient(90deg,#091c16d9,#091c1645),linear-gradient(0deg,#091c16da,transparent 80%); }
+  .hero::before { background: linear-gradient(180deg, #10272000 15%, #10272030 35%, var(--forest) 79%); }
   .hero-meta { gap: .4rem 1rem; min-height: 0; padding-block: .65rem; }
   .hero-meta span + span::before { margin-right: .4rem; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
