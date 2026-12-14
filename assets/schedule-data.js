@@ -3,9 +3,9 @@ function createSchedule() {
   const days = { mon: 'Понедельник', tue: 'Вторник', wed: 'Среда', thu: 'Четверг', fri: 'Пятница', sat: 'Суббота', sun: 'Воскресенье' };
   const shortDays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
   const halls = {
-    south: { name: 'Юго-Западная', street: 'Проспект Вернадского, 82с5', phone: '+7 499 553-09-96', url: 'yugo-zapadnaya' },
-    serp: { name: 'Серпуховская', street: '1-й Щипковский переулок, 23с2', phone: '+7 499 653-60-20', url: 'serpukhovskaya' },
-    1905: { name: 'Улица 1905 года', street: 'Улица 1905 года, 7с1', phone: '+7 495 929-70-73', url: '1905-goda' },
+    south: { name: 'Юго-Западная', street: 'Проспект Вернадского, 82с5', phone: '+7 (964) 790-47-95', url: 'yugo-zapadnaya' },
+    serp: { name: 'Серпуховская', street: '1-й Щипковский переулок, 23с2', phone: '+7 (903) 282-83-35', url: 'serpukhovskaya' },
+    1905: { name: 'Улица 1905 года', street: 'Улица 1905 года, 7с1', phone: '+7 (909) 984-45-39', url: '1905-goda' },
   };
   const hallOrder = ['south', 'serp', '1905'];
   const formats = { group: 'Группы', kids: 'Детские группы', play: 'Свободные игры', individual: 'Аренда и индивидуальные', tournament: 'Турниры' };
@@ -44,10 +44,6 @@ function createSchedule() {
   tennis('south', 'group', 'Вечерняя группа', 'tue thu', '19:00–21:00', 'Зафар Шодиев');
   tennis('south', 'group', 'Группа для детей и взрослых', 'sat', '12:00–15:00', 'Зафар Шодиев');
   tennis('south', 'group', 'Группа для детей и взрослых', 'sun', '17:00–19:00', 'Зафар Шодиев');
-  tennis('serp', 'group', 'Группа для детей и взрослых', 'tue thu', '19:00–21:00');
-  tennis('serp', 'group', 'Группа для детей и взрослых', 'sat', '12:00–14:00');
-  tennis('serp', 'individual', 'Аренда и индивидуальные занятия', 'mon tue thu fri', '18:00–23:00');
-  tennis('serp', 'individual', 'Аренда и индивидуальные занятия', 'sat sun', '10:00–22:00');
   tennis('1905', 'group', 'Утренняя группа', 'wed', '09:00–10:30');
   tennis('1905', 'group', 'Утренняя группа', 'sat sun', '11:00–13:00');
   tennis('1905', 'group', 'Вечерняя группа', 'mon wed', '21:00–23:00');
