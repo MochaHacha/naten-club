@@ -26,7 +26,7 @@ const contactIcons = {
   contacts: 'M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0ZM15 10a3 3 0 1 0-6 0 3 3 0 0 0 6 0Z',
 };
 const contactLink = (icon, href, label) =>
-  '<a class="contact-link contact-' + icon + '" href="' + href + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="' +
+  '<a class="contact-link contact-' + icon + '" href="' + href + '" title="' + label + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="' +
   contactIcons[icon] + '"/></svg><span>' + label + '</span></a>';
 const messengerLinks = (hall, maxUrl) =>
   contactLink('telegram', 'https://t.me/' + phone(hall).slice(4), 'Telegram') +
@@ -254,7 +254,7 @@ add('kontakty', 'Контакты', 'Телефоны, адреса и элек�
     '" title="Залы NATEN на Яндекс Картах" loading="lazy"></iframe>' + cards(...hallOrder.map(key => {
     const hall = halls[key];
     return '<article class="plain-card"><h3>' + link(base, hall.url, hall.name) + '</h3><p>' + hall.street +
-      '</p><div class="messenger-links">' + contactLink('phone', phone(hall), hall.phone) + '</div><div class="messenger-links">' +
+      '</p><div class="messenger-links">' + contactLink('phone', phone(hall), hall.phone) + '</div><div class="messenger-links icon-links">' +
       messengerLinks(hall, '#max-contact') + '</div><p><a href="' + map(hall, key) + '">Открыть в Яндекс Картах</a></p></article>';
   })) + '<p id="max-contact">В MAX найдите нужный зал по указанному номеру телефона.</p>') +
   section('Электронная почта', '<p>' + mail + '</p>'));
@@ -296,7 +296,7 @@ function layout(base, route, entry) {
     '<div class="wrap header-inner">' + brand + '<nav class="main-nav" aria-label="Основное меню">' + nav +
     '</nav><div class="header-actions">' + contactLink('phone', phone(halls.south), halls.south.phone) +
     '<details class="mobile-menu"><summary>Меню</summary><nav aria-label="Основное меню">' + nav +
-    '</nav></details></div></div><div class="wrap header-contacts">' +
+    '</nav></details></div></div><div class="wrap header-contacts icon-links">' +
     messengerLinks(halls.south, url(base, 'kontakty') + '#max-contact') + contactLink('contacts', url(base, 'kontakty'), 'Контакты') +
     '</div></header><main id="main">' + body(base) +
     '</main><footer><div class="wrap footer-grid"><div>' + brand + '<p>Спортивный клуб в Москве</p>' + mail +
