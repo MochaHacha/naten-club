@@ -21,7 +21,7 @@
   background: var(--paper);
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 115px; }
+html { scroll-behavior: smooth; scroll-padding-top: 128px; }
 body { margin: 0; min-width: 290px; }
 a { color: inherit; text-underline-offset: .25em; }
 button, select { font: inherit; }
@@ -42,11 +42,21 @@ p { line-height: 1.6; }
 .wordmark { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-size: 2rem; font-weight: 450; letter-spacing: -.085em; line-height: 1; }
 .wordmark img { border-radius: 4px; }
 .main-nav, .header-actions { display: flex; align-items: center; gap: clamp(.85rem, 2vw, 2.1rem); }
-.header-phone { font-size: .9rem; font-weight: 450; text-decoration: none; white-space: nowrap; }
-.header-phone:hover { text-decoration: underline; }
-.header-contacts, .messenger-links { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .85rem; font-size: .85rem; }
-.header-contacts { justify-content: flex-end; padding-bottom: .45rem; }
-.header-contacts a, .messenger-links a { color: var(--red); }
+.header-contacts, .messenger-links { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.header-contacts { justify-content: flex-end; padding-bottom: .55rem; }
+.messenger-links + .messenger-links { margin-top: .5rem; }
+.contact-link {
+  display: inline-flex; align-items: center; gap: .38rem; min-height: 36px;
+  padding: .3rem .55rem; border: 1px solid var(--line); border-radius: 7px;
+  background: var(--white); color: var(--ink); text-decoration: none;
+  font-size: .82rem; font-weight: 450; line-height: 1.15;
+}
+.contact-link svg { width: 1rem; height: 1rem; flex: 0 0 auto; color: var(--contact-accent, var(--red)); }
+.contact-link:hover { border-color: var(--contact-accent, var(--red)); background: var(--paper); }
+.contact-phone { white-space: nowrap; color: var(--red); }
+.contact-telegram { --contact-accent: #1b6c98; }
+.contact-whatsapp { --contact-accent: #176444; }
+.contact-max { --contact-accent: #5549ae; }
 .main-nav a, .mobile-menu a { text-decoration: none; font-size: .94rem; font-weight: 450; white-space: nowrap; }
 .main-nav a:hover, .main-nav a[aria-current], .mobile-menu a[aria-current] { color: var(--red); }
 .mobile-menu { display: none; }
@@ -213,7 +223,11 @@ footer { background: var(--deep); }
   .masthead .wordmark { font-size: 1.35rem; gap: .35rem; }
   .masthead .wordmark img { width: 25px; height: 25px; }
   .header-actions { gap: .35rem; }
-  .header-phone, .mobile-menu summary { font-size: .8rem; }
+  .header-actions .contact-phone, .mobile-menu summary { font-size: .8rem; }
+  .header-actions .contact-phone { padding-inline: .35rem; }
+  .header-contacts { width: calc(100% - 20px); justify-content: space-between; gap: .2rem; }
+  .header-contacts .contact-link { min-height: 38px; padding-inline: .32rem; gap: .22rem; font-size: .73rem; }
+  .header-contacts .contact-link svg { width: .83rem; height: .83rem; }
   .hero h1 { font-size: clamp(1.75rem, 8.3vw, 2.45rem); }
   .hero .actions, .page-banner .actions { gap: .5rem; }
   .button { padding-inline: .85rem; }

@@ -18,10 +18,20 @@ const mainNav = [
 ];
 const mail = '<a href="mailto:ball@naten.club">ball@naten.club</a>';
 const phone = hall => 'tel:' + hall.phone.replace(/[^+\d]/g, '');
+const contactIcons = {
+  phone: 'M6 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2a14 14 0 0 1-7-7l2-2-2-5Z',
+  telegram: 'M22 3 2 10l7 3 3 7 10-17ZM9 13l7-5',
+  whatsapp: 'M5 18 3 22l5-1a9 9 0 1 0-3-3ZM9 8l-1 1c0 3 3 6 6 7l2-2-3-2-1 1-2-2 1-1-2-2Z',
+  max: 'M6 19l-3 2v-8a9 9 0 1 1 9 8c-2 0-4-.7-6-2ZM8 15v-5l4 4 4-4v5',
+  contacts: 'M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0ZM15 10a3 3 0 1 0-6 0 3 3 0 0 0 6 0Z',
+};
+const contactLink = (icon, href, label) =>
+  '<a class="contact-link contact-' + icon + '" href="' + href + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="' +
+  contactIcons[icon] + '"/></svg><span>' + label + '</span></a>';
 const messengerLinks = (hall, maxUrl) =>
-  '<a href="https://t.me/' + phone(hall).slice(4) + '">Telegram</a>' +
-  '<a href="https://wa.me/' + phone(hall).slice(5) + '">WhatsApp</a>' +
-  '<a href="' + maxUrl + '">MAX</a>';
+  contactLink('telegram', 'https://t.me/' + phone(hall).slice(4), 'Telegram') +
+  contactLink('whatsapp', 'https://wa.me/' + phone(hall).slice(5), 'WhatsApp') +
+  contactLink('max', maxUrl, 'MAX');
 const photo = (base, name, alt, cls = '') => '<img class="' + cls + '" data-club-photo loading="lazy" decoding="async" src="' + clubPhotos(base) + name + '" alt="' + alt + '">';
 const mapQuery = hall => 'text=' + encodeURIComponent('Москва, ' + hall.street);
 const map = (hall, key) => {
@@ -156,7 +166,9 @@ for (const [key, item] of Object.entries(activities)) {
         tile(base, 'sbory', 'Спортивные сборы', 'Выездные занятия для детей и взрослых.'),
         tile(base, 'turniry', 'Турниры', 'Соревнования для любителей и опытных игроков.'),
         tile(base, 'pravila-igry', 'Правила игры', 'Основные правила и документы.'))) : '') +
-    (key === 'badminton' ? section('Игровые сообщества', '<div class="actions"><a class="button secondary" href="https://t.me/NATEN_badm_sw">Группы NATEN в Telegram</a><a class="button secondary" href="https://t.me/naten_free_games">Свободные игры</a></div>') : ''));
+    (key === 'badminton' ? section('Игровые сообщества', '<div class="messenger-links">' +
+      contactLink('telegram', 'https://t.me/NATEN_badm_sw', 'Группы NATEN в Telegram') +
+      contactLink('telegram', 'https://t.me/naten_free_games', 'Свободные игры') + '</div>') : ''));
 }
 
 add('zaly', 'Универсальные залы', 'Площадки для командных игр в двух залах клуба NATEN.', base =>
@@ -242,7 +254,7 @@ add('kontakty', 'Контакты', 'Телефоны, адреса и элек�
     '" title="Залы NATEN на Яндекс Картах" loading="lazy"></iframe>' + cards(...hallOrder.map(key => {
     const hall = halls[key];
     return '<article class="plain-card"><h3>' + link(base, hall.url, hall.name) + '</h3><p>' + hall.street +
-      '</p><p><a class="text-link" href="' + phone(hall) + '">☎ ' + hall.phone + '</a></p><div class="messenger-links">' +
+      '</p><div class="messenger-links">' + contactLink('phone', phone(hall), hall.phone) + '</div><div class="messenger-links">' +
       messengerLinks(hall, '#max-contact') + '</div><p><a href="' + map(hall, key) + '">Открыть в Яндекс Картах</a></p></article>';
   })) + '<p id="max-contact">В MAX найдите нужный зал по указанному номеру телефона.</p>') +
   section('Электронная почта', '<p>' + mail + '</p>'));
@@ -282,10 +294,10 @@ function layout(base, route, entry) {
     'assets/site.js?v=' + scriptVersion + '"></script><script defer src="' + base + 'assets/schedule-data.js?v=' + scheduleVersion + '"></script><script defer src="' + base +
     'assets/schedule-ui.js"></script></head><body><a class="skip" href="#main">К содержанию</a><header class="masthead">' +
     '<div class="wrap header-inner">' + brand + '<nav class="main-nav" aria-label="Основное меню">' + nav +
-    '</nav><div class="header-actions"><a class="header-phone" href="' + phone(halls.south) + '">' + halls.south.phone + '</a>' +
+    '</nav><div class="header-actions">' + contactLink('phone', phone(halls.south), halls.south.phone) +
     '<details class="mobile-menu"><summary>Меню</summary><nav aria-label="Основное меню">' + nav +
-    '</nav></details></div></div><div class="wrap header-contacts"><a href="' + phone(halls.south) + '" aria-label="Позвонить в NATEN">☎</a>' +
-    messengerLinks(halls.south, url(base, 'kontakty') + '#max-contact') + link(base, 'kontakty', 'Контакты') +
+    '</nav></details></div></div><div class="wrap header-contacts">' +
+    messengerLinks(halls.south, url(base, 'kontakty') + '#max-contact') + contactLink('contacts', url(base, 'kontakty'), 'Контакты') +
     '</div></header><main id="main">' + body(base) +
     '</main><footer><div class="wrap footer-grid"><div>' + brand + '<p>Спортивный клуб в Москве</p>' + mail +
     '</div><nav aria-label="Разделы сайта">' + mainNav.map(([slug, label]) => link(base, slug, label)).join('') + '</nav>' +
